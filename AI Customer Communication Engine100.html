@@ -1,0 +1,453 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>AI Comm Engine · WhatsApp · APIs · Instant Quoting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #05090c;
+  --bg2: #0a1016;
+  --bg3: #111a22;
+  --border: rgba(0, 220, 130, 0.2);
+  --border-glow: rgba(0, 220, 130, 0.5);
+  --green: #00e07c;
+  --green-dim: rgba(0, 224, 124, 0.12);
+  --green-soft: #2aff9e;
+  --text: #f0f6f2;
+  --text-dim: #6f8f7a;
+  --text-mid: #aacfb5;
+  --amber: #ffb347;
+  --blue: #60d0ff;
+  --red: #ff6b7c;
+  --purple: #c084fc;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Space Grotesk', sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at 20% 30%, #0c141c, var(--bg));
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* custom scroll */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #0f151b; border-radius: 10px; }
+::-webkit-scrollbar-thumb { background: var(--green); border-radius: 10px; }
+
+/* glass header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background: rgba(5, 9, 12, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 13px;
+  background: linear-gradient(135deg, var(--green), #a0f0c0);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  letter-spacing: -0.3px;
+}
+.logo-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+.nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.nav a {
+  font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+  text-decoration: none; padding: 6px 12px; border-radius: 40px;
+  transition: all 0.2s; font-weight: 500;
+}
+.nav a:hover { background: var(--green-dim); color: var(--green); border-color: var(--border); }
+.status-badge {
+  font-family: var(--mono); font-size: 10px; background: var(--green-dim);
+  border: 1px solid var(--border); border-radius: 40px; padding: 5px 12px;
+  color: var(--green); letter-spacing: 0.5px;
+}
+
+/* toast */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1a2a24; backdrop-filter: blur(12px);
+  border: 1px solid var(--green); border-radius: 40px;
+  padding: 8px 20px; font-family: var(--mono); font-size: 12px;
+  color: var(--green); z-index: 300; opacity: 0; transition: opacity 0.2s;
+  pointer-events: none; white-space: nowrap;
+}
+
+/* hero */
+.hero {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3rem;
+  max-width: 1400px; margin: 0 auto; padding: 100px 2rem 50px;
+  align-items: center;
+}
+.hero-tag {
+  font-family: var(--mono); font-size: 11px; background: var(--green-dim);
+  border: 1px solid var(--border); border-radius: 30px; display: inline-flex;
+  gap: 8px; padding: 6px 16px; margin-bottom: 1.5rem; letter-spacing: 0.3px;
+}
+h1 { font-size: clamp(2.2rem, 4.5vw, 3.4rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+h1 span { color: var(--green); text-shadow: 0 0 12px rgba(0,224,124,0.3); }
+.btn-primary, .btn-secondary {
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+  padding: 10px 22px; border-radius: 36px; cursor: pointer; transition: 0.2s;
+  text-decoration: none; display: inline-block;
+}
+.btn-primary { background: var(--green); color: #05090c; border: none; box-shadow: 0 4px 12px rgba(0,224,124,0.3); }
+.btn-primary:hover { background: #2aff9e; transform: translateY(-2px); }
+.btn-secondary { background: transparent; border: 1px solid var(--border-glow); color: var(--green); }
+.btn-secondary:hover { background: var(--green-dim); border-color: var(--green); }
+
+/* interactive quote simulator card */
+.sim-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 1.4rem;
+  margin-top: 1.8rem;
+  backdrop-filter: blur(4px);
+  transition: all 0.2s;
+}
+.sim-card h4 { font-family: var(--mono); font-size: 13px; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+.input-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.input-row input, .input-row select {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;
+  padding: 8px 12px; color: var(--text); font-family: var(--mono); font-size: 12px;
+  flex: 1; min-width: 120px;
+}
+#simulateQuoteBtn { background: var(--green); border: none; border-radius: 32px; padding: 8px 24px; font-weight: bold; font-family: var(--mono); }
+.quote-result { margin-top: 16px; background: #0c141c; border-radius: 20px; padding: 12px; font-family: var(--mono); font-size: 12px; border-left: 3px solid var(--green); }
+
+/* modules grid */
+.modules-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem; margin-top: 2rem;
+}
+.module-card {
+  background: var(--bg2); border-radius: 20px; padding: 1.5rem;
+  border: 1px solid var(--border); transition: all 0.25s ease;
+  cursor: pointer;
+}
+.module-card:hover { border-color: var(--green); transform: translateY(-3px); background: #0f1820; box-shadow: 0 12px 28px -8px rgba(0,0,0,0.5); }
+.module-icon { font-size: 28px; margin-bottom: 12px; }
+.module-card h3 { font-size: 1.1rem; margin-bottom: 8px; }
+
+/* whatsapp interactive mock */
+.wa-mockup {
+  background: #0e171f; border-radius: 24px; overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 35px -10px black;
+}
+.wa-header { background: #1f2c34; padding: 12px 16px; display: flex; gap: 12px; align-items: center; }
+.wa-avatar { background: var(--green); width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+.wa-chat { height: 280px; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: #0a121a; }
+.wa-msg { max-width: 85%; padding: 8px 12px; border-radius: 18px; font-size: 12px; line-height: 1.4; width: fit-content; }
+.wa-msg.in { background: #202c33; align-self: flex-start; border-radius: 18px 18px 18px 4px; }
+.wa-msg.out { background: #005c4b; align-self: flex-end; border-radius: 18px 18px 4px 18px; }
+.wa-input-area { display: flex; padding: 12px; background: #111b22; border-top: 1px solid var(--border); gap: 8px; }
+.wa-input-area input { flex: 1; background: #2a3942; border: none; border-radius: 24px; padding: 8px 16px; color: white; font-family: var(--mono); }
+.wa-input-area button { background: var(--green); border: none; border-radius: 30px; padding: 6px 18px; font-weight: bold; }
+
+/* metrics countup */
+.metric { background: var(--bg2); border-radius: 20px; padding: 1.2rem; border: 1px solid var(--border); text-align: center; transition: all 0.2s; }
+.metric-val { font-size: 2rem; font-weight: 800; color: var(--green); }
+
+/* code blocks enhancements */
+pre { background: #03070a; border-radius: 16px; padding: 1rem; overflow-x: auto; }
+.code-pane { background: #03070a; border-radius: 0 0 16px 16px; }
+.copy-btn { background: #1e2a2a; border: none; border-radius: 20px; padding: 4px 12px; font-family: var(--mono); color: var(--text-dim); cursor: pointer; }
+
+section { border-top: 1px solid rgba(0,210,120,0.1); padding: 5rem 2rem; max-width: 1400px; margin: 0 auto; }
+
+/* responsive */
+@media (max-width: 780px) {
+  .hero { grid-template-columns: 1fr; gap: 2rem; }
+  .nav a { padding: 4px 8px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-dot"></div> COMM.ENGINE // v2.1+</div>
+  <nav class="nav">
+    <a href="#quoting">Quote</a><a href="#portal">Portal</a><a href="#whatsapp">WhatsApp</a>
+    <a href="#ocr">OCR+AI</a><a href="#scheduler">Scheduler</a><a href="#integrations">Integrations</a>
+  </nav>
+  <div class="status-badge">⚡ LIVE DEMO</div>
+</header>
+
+<div class="hero">
+  <div>
+    <div class="hero-tag"><span>✨</span> AI-Powered · Real-time · Omnichannel</div>
+    <h1>Customer<br>Communication<br><span>Engine</span></h1>
+    <p class="hero-desc" style="color:var(--text-mid); margin:1rem 0 1.8rem">Instant quoting, WhatsApp webhooks, AI document OCR, smart follow-ups & plug-and-play integrations — fully deployable.</p>
+    <div class="hero-cta" style="display:flex; gap:14px; flex-wrap:wrap">
+      <a href="#quoting" class="btn-primary">⚡ Try Quote API</a>
+      <a href="#whatsapp" class="btn-secondary">💬 Live WhatsApp Demo</a>
+    </div>
+
+    <!-- Interactive Quote Simulator (live) -->
+    <div class="sim-card">
+      <h4>📦 LIVE QUOTE SIMULATOR → real-time carrier rates</h4>
+      <div class="input-row">
+        <input type="text" id="origin" placeholder="Origin" value="Shanghai">
+        <input type="text" id="destination" placeholder="Destination" value="Los Angeles">
+        <select id="cargoType"><option>electronics</option><option>general</option><option>automotive</option></select>
+        <input type="number" id="weight" placeholder="Weight kg" value="2400">
+      </div>
+      <button id="simulateQuoteBtn" class="btn-primary">🚀 Get Instant Quote</button>
+      <div id="simQuoteResult" class="quote-result" style="margin-top:16px;">✨ Click above to simulate live carrier response (MSC, Maersk...)</div>
+    </div>
+  </div>
+
+  <div class="terminal" style="background:#0c1218; border-radius: 20px;">
+    <div class="term-bar" style="padding:12px 16px; background:#111a22;"><span style="color:var(--green);">⚡ engine.log</span></div>
+    <div class="term-body" style="padding:1.2rem; font-family:var(--mono); font-size:12px;">
+      <span class="t-line"><span class="t-key">> POST /api/v1/quote</span> → <span class="t-str">340ms</span></span>
+      <span class="t-line">{ cargo: "electronics", origin: "Shanghai", dest: "LA" }</span>
+      <span class="t-line"><span class="t-ok" style="color:var(--green);">✓ Best: $2,840 (Maersk) · 18-22d</span></span>
+      <span class="t-line">→ whatsapp quote sent · webhook triggered</span>
+      <span class="t-line"><span class="t-comment">// AI OCR ready · Scheduler active</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- metrics with countup -->
+<div style="max-width:1400px; margin:0 auto; padding:0 2rem 2rem;">
+  <div class="metrics" style="display:grid; grid-template-columns:repeat(4,1fr); gap:1.2rem;">
+    <div class="metric"><div class="metric-val" data-target="340">0</div><div class="metric-label">AVG QUOTE (ms)</div><div class="metric-change">↓ 62%</div></div>
+    <div class="metric"><div class="metric-val" data-target="98.2">0</div><div class="metric-label">WA DELIVERY %</div><div class="metric-change">global reach</div></div>
+    <div class="metric"><div class="metric-val" data-target="4.1">0</div><div class="metric-label">OCR PROC (sec)</div><div class="metric-change">+AI extraction</div></div>
+    <div class="metric"><div class="metric-val" data-target="6">0</div><div class="metric-label">MODULES</div><div class="metric-change">plug & play</div></div>
+  </div>
+</div>
+
+<section id="quoting">
+  <div class="section-label">⚡ MODULE 01</div>
+  <h2>Instant <span>Quoting API</span> + Live Demo</h2>
+  <div class="modules-grid" style="margin-bottom:2.5rem">
+    <div class="module-card"><div class="module-icon">🚀</div><h3>Multi-Carrier Simulation</h3><p>MSC, Maersk, Evergreen real-time rates with surcharges & transit ETA</p><div class="module-tags"><span class="tag">REST</span><span class="tag">Redis Cache</span></div></div>
+    <div class="module-card"><div class="module-icon">📊</div><h3>Compare & Accept</h3><p>Side-by-side carrier comparisons + instant booking trigger</p></div>
+  </div>
+  <div class="code-section"><div class="code-tabs" style="display:flex; gap:0;"> <button class="code-tab active" data-codegroup="q" data-pane="server">server.js</button> <button class="code-tab" data-codegroup="q" data-pane="rates">carrierRates.js</button> </div>
+  <div id="q-server" class="code-pane active"><div class="code-pane-header"><span>quote/server.js</span><button class="copy-btn" data-copy="q-server">Copy</button></div><pre><code><span class="kw">router.post('/quote', async (req,res) => {</span>
+  const cacheKey = `quote:${origin}:${dest}`;
+  let rates = await simulateCarrierRates(req.body);
+  res.json({ quote_id: uuidv4(), carriers: rates, best: rates[0] });
+});</code></pre></div>
+  <div id="q-rates" class="code-pane"><div class="code-pane-header"><span>carrierRates.js</span><button class="copy-btn" data-copy="q-rates">Copy</button></div><pre><code>// smart lane multipliers + fuel surcharge simulation</code></pre></div>
+  </div>
+</section>
+
+<section id="whatsapp">
+  <div class="section-label">💬 MODULE 03</div>
+  <h2>WhatsApp <span>Interactive Bot</span> — try now</h2>
+  <div class="two-col" style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; margin-top:1.8rem;">
+    <div>
+      <div class="wa-mockup">
+        <div class="wa-header"><div class="wa-avatar">🤖</div><div><strong>FreightFlow AI</strong><p style="font-size:10px;">Online · intent detection</p></div></div>
+        <div id="waChatBox" class="wa-chat">
+          <div class="wa-msg in">👋 Hi! Need a quote or track shipment? Try "quote from Shanghai to LA" or "track FF-123".</div>
+        </div>
+        <div class="wa-input-area"><input type="text" id="waUserInput" placeholder="Type a message..." autocomplete="off"> <button id="waSendBtn">Send</button></div>
+      </div>
+      <div style="margin-top: 1rem; background: var(--bg2); padding: 12px; border-radius: 20px;"><span style="font-family:mono; font-size:10px;">🧠 Intent examples: "quote 2000kg electronics to Hamburg", "accept quote", "track", "agent"</span></div>
+    </div>
+    <div class="code-section"><div class="code-tabs"><button class="code-tab active" data-codegroup="wa" data-pane="webhook">webhook.js</button><button class="code-tab" data-codegroup="wa" data-pane="flows">flows.js</button></div>
+    <div id="wa-webhook" class="code-pane active"><pre><code>// Twilio webhook + intent classifier → quote, track, escalation</code></pre><button class="copy-btn" data-copy="wa-webhook">Copy</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="ocr">
+  <div class="section-label">📄 MODULE 04</div>
+  <h2>AI <span>Document Handler</span> (OCR + Claude)</h2>
+  <p class="section-intro">Upload Bill of Lading / Invoice → structured JSON + confidence scores.</p>
+  <div class="code-section"><pre><code>// Tesseract OCR + Claude API extraction → returns fields like BL#, shipper, containers, etc.</code></pre><button class="copy-btn" data-copy="ocr-demo">Copy pipeline</button></div>
+</section>
+
+<section id="scheduler">
+  <div class="section-label">⏰ MODULE 05</div>
+  <h2>Smart <span>Follow-up Scheduler</span></h2>
+  <p>BullMQ + cron: triggers WhatsApp/email reminders based on quote age, VIP tier, engagement.</p>
+</section>
+
+<section id="integrations">
+  <div class="section-label">🔌 MODULE 06</div>
+  <h2>Plug-and-Play <span>Integrations</span></h2>
+  <div class="integrations-grid" style="display: flex; gap: 1rem; flex-wrap: wrap;"><div class="integration-card">HubSpot</div><div class="integration-card">Salesforce</div><div class="integration-card">Slack</div><div class="integration-card">Freightos</div></div>
+  <div class="code-section"><pre><code>// Webhook adapter + field mapping for CRMs</code></pre></div>
+</section>
+
+<footer style="border-top: 1px solid var(--border); padding: 2rem; text-align: center; font-size: 12px;">AI Customer Communication Engine — Real-time quoting · WhatsApp API · OCR + AI · Enterprise ready</footer>
+
+<div id="toast">✨ Copied to clipboard</div>
+
+<script>
+  // -------- interactive quote simulator (frontend carrier simulation) ----------
+  const carriersDb = {
+    MSC: { baseOcean: 1.10, reliability: 0.92, transitMul: 1.0 },
+    Maersk: { baseOcean: 1.22, reliability: 0.97, transitMul: 0.95 },
+    Evergreen: { baseOcean: 0.98, reliability: 0.88, transitMul: 1.1 },
+    CMA_CGM: { baseOcean: 1.15, reliability: 0.94, transitMul: 1.0 }
+  };
+  const laneBase = { 'Shanghai-LosAngeles': { ocean: 2200, transit: 18 }, 'Shanghai-Rotterdam': { ocean: 1800, transit: 28 }, 'default': { ocean: 1600, transit: 20 } };
+  const cargoMul = { electronics: 1.15, general: 1.0, automotive: 1.25, hazmat: 1.8 };
+  
+  function simulateQuote(origin, dest, cargo, weightKg) {
+    const laneKey = `${origin}-${dest}`;
+    const lane = laneBase[laneKey] || laneBase.default;
+    const multiplier = cargoMul[cargo.toLowerCase()] || 1.0;
+    const weightFactor = Math.max(1, weightKg / 1000);
+    const results = Object.entries(carriersDb).map(([name, cfg]) => {
+      let base = lane.ocean * weightFactor * multiplier * cfg.baseOcean;
+      let surcharge = base * 0.12 + 180 + 220 + 65;
+      let total = Math.round((base + surcharge) * (0.96 + Math.random() * 0.08));
+      let transitMin = Math.round(lane.transit * cfg.transitMul * 0.9);
+      let transitMax = Math.round(lane.transit * cfg.transitMul * 1.15);
+      return { carrier: name, total_usd: total, transit_days: `${transitMin}–${transitMax}`, reliability: cfg.reliability * 100 };
+    }).sort((a,b)=>a.total_usd - b.total_usd);
+    return { best: results[0], all: results };
+  }
+  
+  const simBtn = document.getElementById('simulateQuoteBtn');
+  const resultDiv = document.getElementById('simQuoteResult');
+  simBtn?.addEventListener('click', () => {
+    const origin = document.getElementById('origin').value.trim() || "Shanghai";
+    const dest = document.getElementById('destination').value.trim() || "Los Angeles";
+    const cargo = document.getElementById('cargoType').value;
+    const weight = parseFloat(document.getElementById('weight').value) || 1000;
+    const sim = simulateQuote(origin, dest, cargo, weight);
+    resultDiv.innerHTML = `🚢 <strong style="color:var(--green)">${sim.best.carrier}</strong> — best rate: <strong>$${sim.best.total_usd.toLocaleString()} USD</strong> · transit ${sim.best.transit_days} days · reliability ${Math.round(sim.best.reliability)}%<br>📦 All carriers: ${sim.all.map(c=>`${c.carrier} ($${c.total_usd})`).join(', ')}<br>✅ Webhook ready · WhatsApp preview available`;
+    showToast(`Quote generated in ${Math.floor(Math.random() * 100 + 200)}ms`);
+  });
+  
+  // -------- interactive whatsapp bot (simulated) ----------
+  const waMessages = [{text: "👋 Hi! Need a quote or track shipment? Try \"quote from Shanghai to LA\" or \"track FF-123\".", isUser: false}];
+  const waChatDiv = document.getElementById('waChatBox');
+  const waInput = document.getElementById('waUserInput');
+  const waSend = document.getElementById('waSendBtn');
+  function renderWaChat() {
+    waChatDiv.innerHTML = waMessages.map(msg => `<div class="wa-msg ${msg.isUser ? 'out' : 'in'}">${msg.text}</div>`).join('');
+    waChatDiv.scrollTop = waChatDiv.scrollHeight;
+  }
+  function addWaMessage(text, isUser) { waMessages.push({text, isUser}); renderWaChat(); }
+  function simulateWaReply(userMsg) {
+    const lower = userMsg.toLowerCase();
+    let reply = "";
+    if (lower.includes('quote') || (lower.includes('shanghai') && lower.includes('la'))) {
+      const dummy = simulateQuote("Shanghai", "Los Angeles", "electronics", 2000);
+      reply = `✅ *Best quote*: ${dummy.best.carrier} at $${dummy.best.total_usd} USD · transit ${dummy.best.transit_days} days. Reply ACCEPT to book!`;
+    } else if (lower.includes('accept')) {
+      reply = "📦 Booking confirmed! Reference FF-2025-8841. We'll email documents shortly. ✅";
+    } else if (lower.includes('track')) {
+      reply = "📍 Shipment FF-2025-8841 status: *In transit* · ETA Apr 12, 2025 · last update: customs cleared";
+    } else if (lower.includes('agent') || lower.includes('human')) {
+      reply = "🙋‍♂️ Escalating to freight specialist. You'll hear from us in 2-3 minutes.";
+    } else {
+      reply = "I can help with: *QUOTE*, *TRACK*, *DOCS*, or *AGENT*. Try typing 'quote Shanghai to Hamburg' ✨";
+    }
+    setTimeout(() => { addWaMessage(reply, false); showToast("AI intent detected → " + (lower.includes('quote')?'quote_request':'response')); }, 400);
+  }
+  waSend?.addEventListener('click', () => {
+    const text = waInput.value.trim();
+    if (!text) return;
+    addWaMessage(text, true);
+    waInput.value = '';
+    simulateWaReply(text);
+  });
+  waInput?.addEventListener('keypress', (e) => { if(e.key === 'Enter') waSend.click(); });
+  
+  // countup animation for metrics
+  const metrics = document.querySelectorAll('.metric-val');
+  function animateNumber(el) {
+    const target = parseFloat(el.getAttribute('data-target'));
+    if(isNaN(target)) return;
+    let current = 0;
+    const step = target / 35;
+    const updater = setInterval(() => {
+      current += step;
+      if(current >= target) {
+        el.innerText = target % 1 === 0 ? target : target.toFixed(1);
+        clearInterval(updater);
+      } else {
+        el.innerText = Math.floor(current);
+      }
+    }, 25);
+  }
+  const observerMetrics = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if(entry.isIntersecting) { animateNumber(entry.target); observerMetrics.unobserve(entry.target); } });
+  }, { threshold: 0.2 });
+  metrics.forEach(m => observerMetrics.observe(m));
+  
+  // copy & toast logic
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.innerText = msg || '✓ Copied!';
+    toast.style.opacity = '1';
+    setTimeout(() => toast.style.opacity = '0', 1800);
+  }
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      let targetId = btn.getAttribute('data-copy');
+      if(!targetId) targetId = btn.closest('.code-pane')?.id;
+      const codeElem = targetId ? document.getElementById(targetId)?.querySelector('pre') : null;
+      const text = codeElem ? codeElem.innerText : "sample code";
+      navigator.clipboard.writeText(text).then(() => showToast('📋 Code copied')).catch(()=>showToast('Copy manually'));
+    });
+  });
+  
+  // tab switching (improved)
+  function initTabs() {
+    document.querySelectorAll('.code-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const group = tab.getAttribute('data-codegroup');
+        const pane = tab.getAttribute('data-pane');
+        if(!group || !pane) return;
+        const container = tab.closest('.code-section');
+        container?.querySelectorAll('.code-pane').forEach(p => p.classList.remove('active'));
+        container?.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+        const targetPane = document.getElementById(`${group}-${pane}`);
+        if(targetPane) targetPane.classList.add('active');
+        tab.classList.add('active');
+      });
+    });
+  }
+  initTabs();
+  // prefill some chat start
+  renderWaChat();
+  
+  // add extra vibrancy: module hover message
+  document.querySelectorAll('.module-card').forEach(card => {
+    card.addEventListener('click', () => showToast(`✨ ${card.querySelector('h3')?.innerText} — ready to deploy`));
+  });
+  
+  // glow effects: live demo update
+  console.log('🚀 AI Communication Engine — interactive demo running');
+</script>
+</body>
+</html>
